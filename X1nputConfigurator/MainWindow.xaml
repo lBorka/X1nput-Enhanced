@@ -1,0 +1,490 @@
+﻿<Window x:Class="X1nputConfigurator.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:X1nputConfigurator"
+        mc:Ignorable="d"
+        Title="X1nput 扳机震动配置器"
+        Height="680" Width="950"
+        MinHeight="560" MinWidth="800"
+        Background="{StaticResource SurfaceCanvasBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="{StaticResource UiFontFamily}"
+        WindowStartupLocation="CenterScreen"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ===== 顶部统一工具栏 ===== -->
+        <Border Grid.Row="0" Background="{StaticResource SurfaceToolbarBrush}" BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="0,0,0,1" Padding="18,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧分段视图切换 -->
+                <Border Grid.Column="0" Background="#E9E9EE" CornerRadius="8" Padding="3" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="TabInject" GroupName="MainNav" Content="游戏注入" IsChecked="True" Style="{StaticResource SegmentedTabStyle}" Checked="NavTab_Checked"/>
+                        <RadioButton x:Name="TabTune" GroupName="MainNav" Content="扳机调校" Style="{StaticResource SegmentedTabStyle}" Checked="NavTab_Checked"/>
+                        <RadioButton x:Name="TabDevice" GroupName="MainNav" Content="手柄检测" Style="{StaticResource SegmentedTabStyle}" Checked="NavTab_Checked"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 右侧：当前方案快捷切换 + 注入状态徽章 + 中英文切换 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TopPresetLabel" Text="当前方案" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="TopPresetComboBox" Width="144" Style="{StaticResource CleanComboBoxStyle}" SelectionChanged="TopPresetComboBox_SelectionChanged" Margin="0,0,12,0">
+                        <ComboBox.ToolTip>
+                            <ToolTip x:Name="TopPresetTipObj">切换预设会自动写入 X1nput.ini；若游戏已注入，请在“游戏注入”页点击“重载配置”生效</ToolTip>
+                        </ComboBox.ToolTip>
+                    </ComboBox>
+
+                    <Border x:Name="StatusBadge" Background="{StaticResource SurfaceSubtleBrush}" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="Transparent" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.4" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock x:Name="StatusBadgeText" Text="待注入" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button x:Name="LangToggleBtn" Content="EN" Style="{StaticResource SecondaryButtonStyle}" Height="28" MinWidth="46" Padding="10,0" FontSize="12" Margin="10,0,0,0" Click="LangToggleBtn_Click">
+                        <Button.ToolTip>
+                            <ToolTip x:Name="LangToggleTipObj">切换为英文界面 / Switch to English</ToolTip>
+                        </Button.ToolTip>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== 内联非模态反馈条 ===== -->
+        <Border x:Name="FeedbackBanner" Grid.Row="1" Visibility="Collapsed" Margin="18,12,18,0" CornerRadius="8" Padding="14,9" BorderThickness="1" Background="{StaticResource AccentSoftBrush}" BorderBrush="#BFE3BF">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="FeedbackIcon" Grid.Column="0" Text="✓" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock x:Name="FeedbackText" Grid.Column="1" Text="" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button x:Name="DismissFeedbackBtn" Grid.Column="2" Content="×" Width="24" Height="24" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center" Margin="10,0,0,0" Click="DismissFeedback_Click" ToolTip="关闭提示"/>
+            </Grid>
+        </Border>
+
+        <!-- ===== 视图 1：游戏注入 ===== -->
+        <Grid x:Name="ViewInject" Grid.Row="2" Margin="18,14,18,18" Visibility="Visible">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左卡：可注入进程 -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock x:Name="InjectableTitleText" Text="可注入进程" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="InjectableSubText" Text="仅显示当前已加载 XInput 手柄接口的程序" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="BtnRefreshProc" DockPanel.Dock="Right" Content="刷新列表" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="RefreshClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnRefreshProcTipObj">重新扫描正在运行的游戏进程</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                    </DockPanel>
+
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="Processes" Style="{StaticResource CleanListBoxStyle}" ItemContainerStyle="{StaticResource CleanListBoxItemStyle}"/>
+                        <StackPanel x:Name="EmptyInjectableHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="20">
+                            <TextBlock x:Name="EmptyInjectableTitleText" Text="暂未检测到可注入的游戏" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="EmptyInjectableSubText" Text="请先启动游戏进入主菜单，再点击右上角“刷新列表”" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="2" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox x:Name="OverrideConfig" Grid.Column="0" Content="注入/重载时覆盖游戏目录配置" Style="{StaticResource CleanCheckBoxStyle}" IsChecked="True" Click="OverrideConfig_OnClick" VerticalAlignment="Center">
+                            <CheckBox.ToolTip>
+                                <ToolTip x:Name="OverrideConfigTipObj">自动将当前 X1nput.ini 复制到游戏目录；取消后需自行手动替换游戏目录内的配置</ToolTip>
+                            </CheckBox.ToolTip>
+                        </CheckBox>
+                        <Button x:Name="BtnInjectProc" Grid.Column="1" Content="注入游戏" Style="{StaticResource PrimaryButtonStyle}" MinWidth="96" Click="InjectClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnInjectProcTipObj">将 X1nput 注入到上方选中的游戏进程</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- 右卡：已注入进程 -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock x:Name="InjectedTitleText" Text="已注入进程" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="InjectedSubText" Text="仅限单人剧情模式使用，关闭游戏后自动恢复原样" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="InjectedProcesses" Style="{StaticResource CleanListBoxStyle}" ItemContainerStyle="{StaticResource CleanListBoxItemStyle}"/>
+                        <StackPanel x:Name="EmptyInjectedHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="20">
+                            <TextBlock x:Name="EmptyInjectedTitleText" Text="当前没有已注入的进程" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="EmptyInjectedSubText" Text="从左侧列表选中游戏（如 tlou-i / RDR2）后点击“注入游戏”" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Button x:Name="BtnUnloadProc" Content="卸载" Style="{StaticResource DestructiveButtonStyle}" MinWidth="84" Margin="0,0,10,0" Click="UnloadClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnUnloadProcTipObj">从选中进程卸载 X1nput 并恢复游戏原始震动</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                        <Button x:Name="BtnReloadProc" Content="重载配置" Style="{StaticResource SecondaryButtonStyle}" MinWidth="96" Click="ReloadClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnReloadProcTipObj">切换方案或调参后，热重载最新 X1nput.ini 到选中的游戏进程</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===== 视图 2：扳机调校（含实时响应曲线 + 多方案管理） ===== -->
+        <ScrollViewer x:Name="ViewTune" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="18,14,18,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- 方案管理条 -->
+                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="PresetSectionLabelText" Text="预设方案" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox x:Name="TunePresetComboBox" Width="156" Style="{StaticResource CleanComboBoxStyle}" SelectionChanged="TunePresetComboBox_SelectionChanged" Margin="0,0,18,0"/>
+
+                        <TextBlock x:Name="PresetNameLabelText" Text="方案名称" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox x:Name="PresetNameBox" Width="156" Style="{StaticResource CleanTextBoxStyle}" Margin="0,0,10,0">
+                            <TextBox.ToolTip>
+                                <ToolTip x:Name="PresetNameTipObj">输入新名称另存为方案，或保持原名覆盖更新</ToolTip>
+                            </TextBox.ToolTip>
+                        </TextBox>
+
+                        <Button x:Name="BtnSavePreset" Content="保存方案" Style="{StaticResource PrimaryButtonStyle}" MinWidth="96" Margin="0,0,8,0" Click="SavePresetClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnSavePresetTipObj">将当前扳机和握把参数保存为独立方案，并同时应用到 X1nput.ini</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                        <Button x:Name="BtnDeletePreset" Content="删除方案" Style="{StaticResource DestructiveButtonStyle}" MinWidth="84" Click="DeletePresetClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnDeletePresetTipObj">删除选中的预设文件（不影响当前正在使用的配置）</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                    </WrapPanel>
+                </Border>
+
+                <!-- 主调校双栏 -->
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="1.15*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左栏：实时扳机响应曲线 + 握把马达 -->
+                    <StackPanel Grid.Column="0">
+                        <!-- 实时扳机响应曲线卡 -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel DockPanel.Dock="Left">
+                                        <TextBlock x:Name="CurveTitleText" Text="实时扳机响应曲线" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="CurveSubText" Text="按压深度 (X) 与马达输出 (Y) 的实时映射" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                        <Border Background="{StaticResource CurveLtSoftBrush}" CornerRadius="5" Padding="7,3" Margin="0,0,6,0">
+                                            <TextBlock Text="┄┄ LT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource CurveLtBrush}"/>
+                                        </Border>
+                                        <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="5" Padding="7,3">
+                                            <TextBlock Text="━━ RT" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"/>
+                                        </Border>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Background="#FAFAFC" BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="1" CornerRadius="8" Padding="8">
+                                    <Canvas x:Name="CurveCanvas" Height="164" ClipToBounds="True" SizeChanged="CurveCanvas_SizeChanged"/>
+                                </Border>
+
+                                <TextBlock x:Name="CurveSummaryText" Text="半按 50%：LT 13% / RT 24%   ·   全按 100%：LT 70% / RT 100%" FontFamily="{StaticResource MonoFontFamily}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="2,8,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 握把马达卡 -->
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock x:Name="GripTitleText" Text="握把马达" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LeftGripLabelText" Grid.Column="0" Text="左握把强度" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="LeftMotorSlider" Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Margin="8,0" Style="{StaticResource AppleSliderStyle}" ValueChanged="Slider_ValueChanged"/>
+                                    <TextBox x:Name="LeftMotorStrength" Grid.Column="2" Style="{StaticResource NumericReadoutTextBoxStyle}" PreviewTextInput="FloatOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown" LostFocus="NumericBox_LostFocus"/>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="RightGripLabelText" Grid.Column="0" Text="右握把强度" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="RightMotorSlider" Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Margin="8,0" Style="{StaticResource AppleSliderStyle}" ValueChanged="Slider_ValueChanged"/>
+                                    <TextBox x:Name="RightMotorStrength" Grid.Column="2" Style="{StaticResource NumericReadoutTextBoxStyle}" PreviewTextInput="FloatOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown" LostFocus="NumericBox_LostFocus"/>
+                                </Grid>
+
+                                <CheckBox x:Name="SwapSides" Content="互换左右握把马达（一般无需开启）" Style="{StaticResource CleanCheckBoxStyle}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 右栏：左扳机 + 右扳机 + 折叠高级项 -->
+                    <StackPanel Grid.Column="2">
+                        <!-- 左扳机 LT 卡 -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Border Background="{StaticResource CurveLtSoftBrush}" CornerRadius="5" Padding="7,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <TextBlock Text="LT" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource CurveLtBrush}"/>
+                                    </Border>
+                                    <TextBlock x:Name="LtTitleText" Text="左扳机（瞄准 / 刹车）" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LtStrengthLabelText" Grid.Column="0" Text="震动强度" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="LeftStrengthSlider" Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Margin="8,0" Foreground="{StaticResource CurveLtBrush}" Style="{StaticResource AppleSliderStyle}" ValueChanged="Slider_ValueChanged"/>
+                                    <TextBox x:Name="LeftStrength" Grid.Column="2" Style="{StaticResource NumericReadoutTextBoxStyle}" PreviewTextInput="FloatOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown" LostFocus="NumericBox_LostFocus"/>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LtCurveLabelText" Grid.Column="0" Text="按压曲线" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center">
+                                        <TextBlock.ToolTip>
+                                            <ToolTip x:Name="LtCurveTipObj">数值越大需要按得越深才起震；≤ 1.0 时不按扳机也同步震动</ToolTip>
+                                        </TextBlock.ToolTip>
+                                    </TextBlock>
+                                    <Slider x:Name="LeftBaseSlider" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5" Margin="8,0" Foreground="{StaticResource CurveLtBrush}" Style="{StaticResource AppleSliderStyle}" ValueChanged="Slider_ValueChanged"/>
+                                    <TextBox x:Name="LeftInputModifierBase" Grid.Column="2" Style="{StaticResource NumericReadoutTextBoxStyle}" PreviewTextInput="FloatOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown" LostFocus="NumericBox_LostFocus"/>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="LtLinkLabelText" Grid.Column="0" Text="震动联动" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="LeftTriggerLink" Grid.Column="1" Style="{StaticResource CleanComboBoxStyle}" Margin="8,0,0,0" SelectedIndex="2">
+                                        <ComboBoxItem x:Name="LtLinkItem0">右马达（高频）</ComboBoxItem>
+                                        <ComboBoxItem x:Name="LtLinkItem1">左马达（低频）</ComboBoxItem>
+                                        <ComboBoxItem x:Name="LtLinkItem2">双马达平均</ComboBoxItem>
+                                        <ComboBoxItem x:Name="LtLinkItem3">取较大值（最脆）</ComboBoxItem>
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 右扳机 RT 卡 -->
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="5" Padding="7,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <TextBlock Text="RT" FontFamily="{StaticResource MonoFontFamily}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                                    </Border>
+                                    <TextBlock x:Name="RtTitleText" Text="右扳机（开火 / 拉弓 / 油门）" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="RtStrengthLabelText" Grid.Column="0" Text="震动强度" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="RightStrengthSlider" Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Margin="8,0" Foreground="{StaticResource AccentBrush}" Style="{StaticResource AppleSliderStyle}" ValueChanged="Slider_ValueChanged"/>
+                                    <TextBox x:Name="RightStrength" Grid.Column="2" Style="{StaticResource NumericReadoutTextBoxStyle}" PreviewTextInput="FloatOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown" LostFocus="NumericBox_LostFocus"/>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="70"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="RtCurveLabelText" Grid.Column="0" Text="按压曲线" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center">
+                                        <TextBlock.ToolTip>
+                                            <ToolTip x:Name="RtCurveTipObj">数值越大需要按得越深才起震；建议射击游戏设为 5 ~ 15</ToolTip>
+                                        </TextBlock.ToolTip>
+                                    </TextBlock>
+                                    <Slider x:Name="RightBaseSlider" Grid.Column="1" Minimum="0" Maximum="100" SmallChange="1" LargeChange="5" Margin="8,0" Foreground="{StaticResource AccentBrush}" Style="{StaticResource AppleSliderStyle}" ValueChanged="Slider_ValueChanged"/>
+                                    <TextBox x:Name="RightInputModifierBase" Grid.Column="2" Style="{StaticResource NumericReadoutTextBoxStyle}" PreviewTextInput="FloatOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown" LostFocus="NumericBox_LostFocus"/>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="82"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="RtLinkLabelText" Grid.Column="0" Text="震动联动" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="RightTriggerLink" Grid.Column="1" Style="{StaticResource CleanComboBoxStyle}" Margin="8,0,0,0" SelectedIndex="3">
+                                        <ComboBoxItem x:Name="RtLinkItem0">右马达（高频）</ComboBoxItem>
+                                        <ComboBoxItem x:Name="RtLinkItem1">左马达（低频）</ComboBoxItem>
+                                        <ComboBoxItem x:Name="RtLinkItem2">双马达平均</ComboBoxItem>
+                                        <ComboBoxItem x:Name="RtLinkItem3">取较大值（最脆）</ComboBoxItem>
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 渐进披露：旧版兼容设备 ID（默认折叠） -->
+                        <Expander x:Name="AdvExpander" Header="高级选项 · 兼容旧版设备 ID（一般无需修改）" IsExpanded="False" Style="{StaticResource DisclosureExpanderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock x:Name="AdvNoteText" Text="X1nput v3.2 底层已自动识别当前 Xbox 手柄，以下 ID 仅用于“手柄检测”页扫描设备。" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="14"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="VendorIdLabelText" Grid.Column="0" Text="厂商 ID" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox x:Name="VendorID" Grid.Column="1" Style="{StaticResource CleanTextBoxStyle}" FontFamily="{StaticResource MonoFontFamily}" PreviewTextInput="IntOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown"/>
+                                    <TextBlock x:Name="ProductIdLabelText" Grid.Column="3" Text="产品 ID" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox x:Name="ProductID" Grid.Column="4" Style="{StaticResource CleanTextBoxStyle}" FontFamily="{StaticResource MonoFontFamily}" PreviewTextInput="IntOnly_OnPreviewTextInput" PreviewKeyDown="IntOnly_OnPreviewKeyDown"/>
+                                </Grid>
+                            </StackPanel>
+                        </Expander>
+
+                        <!-- 应用按钮行 -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="BtnApplyConfig" Content="仅应用到当前配置" Style="{StaticResource SecondaryButtonStyle}" MinWidth="128" Click="SaveConfigClick">
+                                <Button.ToolTip>
+                                    <ToolTip x:Name="BtnApplyConfigTipObj">直接写入 X1nput.ini 而不新建或覆盖预设方案</ToolTip>
+                                </Button.ToolTip>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- ===== 视图 3：手柄检测 ===== -->
+        <Grid x:Name="ViewDevice" Grid.Row="2" Margin="18,14,18,18" Visibility="Collapsed">
+            <Border Style="{StaticResource CardBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="0,0,0,14">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox x:Name="Automatic" Content="自动识别" Style="{StaticResource CleanCheckBoxStyle}" IsChecked="True" Click="Automatic_OnClick" Margin="0,0,20,0">
+                                <CheckBox.ToolTip>
+                                    <ToolTip x:Name="AutomaticTipObj">自动识别当前 XInput 目标手柄（推荐保持开启）</ToolTip>
+                                </CheckBox.ToolTip>
+                            </CheckBox>
+                            <CheckBox x:Name="MultiController" Content="多手柄手动绑定" Style="{StaticResource CleanCheckBoxStyle}" IsChecked="False" Click="MultiController_OnClick">
+                                <CheckBox.ToolTip>
+                                    <ToolTip x:Name="MultiControllerTipObj">开启自动识别时一般无需勾选此项</ToolTip>
+                                </CheckBox.ToolTip>
+                            </CheckBox>
+                        </StackPanel>
+                        <Button x:Name="BtnRefreshDev" DockPanel.Dock="Right" Content="刷新设备" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Right" Click="RefreshDevClick"/>
+                    </DockPanel>
+
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="Devices" Style="{StaticResource CleanListBoxStyle}" ItemContainerStyle="{StaticResource CleanListBoxItemStyle}"/>
+                        <StackPanel x:Name="EmptyDevicesHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Margin="24">
+                            <TextBlock x:Name="EmptyDevTitleText" Text="未检测到匹配当前厂商 ID 的 Xbox HID 设备" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="EmptyDevSubText" Text="提示：部分第三方 Xbox 授权手柄厂商 ID 与微软 (1118) 不同，但 X1nput v3.2 注入时会自动生效，无需在此绑定" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Button x:Name="BtnSetDefaultDev" Content="设为默认" Style="{StaticResource SecondaryButtonStyle}" MinWidth="92" Margin="0,0,10,0" Click="UseDevClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="UseTip">将选中的设备设为默认手柄</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                        <Button x:Name="BtnTestRumbleDev" Content="测试震动" Style="{StaticResource PrimaryButtonStyle}" MinWidth="96" Click="TestDevClick">
+                            <Button.ToolTip>
+                                <ToolTip x:Name="BtnTestRumbleTipObj">向选中的手柄发送一次短脉冲测试震动（含扳机马达）</ToolTip>
+                            </Button.ToolTip>
+                        </Button>
+                    </StackPanel>
+
+                    <Border Grid.Row="3" BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                        <DockPanel>
+                            <TextBlock x:Name="MultiSlotLabelText" DockPanel.Dock="Left" Text="多手柄槽位绑定：" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="BtnSlot1" Content="手柄 1" Style="{StaticResource SecondaryButtonStyle}" MinWidth="74" Margin="0,0,8,0" Click="UseOne">
+                                    <Button.ToolTip><ToolTip x:Name="Use1Tip">设为 1 号手柄</ToolTip></Button.ToolTip>
+                                </Button>
+                                <Button x:Name="BtnSlot2" Content="手柄 2" Style="{StaticResource SecondaryButtonStyle}" MinWidth="74" Margin="0,0,8,0" Click="UseTwo">
+                                    <Button.ToolTip><ToolTip x:Name="Use2Tip">设为 2 号手柄</ToolTip></Button.ToolTip>
+                                </Button>
+                                <Button x:Name="BtnSlot3" Content="手柄 3" Style="{StaticResource SecondaryButtonStyle}" MinWidth="74" Margin="0,0,8,0" Click="UseThree">
+                                    <Button.ToolTip><ToolTip x:Name="Use3Tip">设为 3 号手柄</ToolTip></Button.ToolTip>
+                                </Button>
+                                <Button x:Name="BtnSlot4" Content="手柄 4" Style="{StaticResource SecondaryButtonStyle}" MinWidth="74" Click="UseFour">
+                                    <Button.ToolTip><ToolTip x:Name="Use4Tip">设为 4 号手柄</ToolTip></Button.ToolTip>
+                                </Button>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
